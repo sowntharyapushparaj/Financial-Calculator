@@ -352,7 +352,7 @@ function buildRail(){
     fields.forEach(([key,label,kind])=>{
       const f=document.createElement('div'); f.className='fld';
       const val = kind===2 ? +(S[key]*100).toFixed(4) : kind===1 ? commaIN(S[key]) : S[key];
-      f.innerHTML=`<label>${label}</label><input class="num${kind===2?' pct':''}" data-k="${key}" data-kind="${kind}" value="${val}">`;
+      f.innerHTML=`<label>${label}</label><input inputmode="decimal" class="num${kind===2?' pct':''}" data-k="${key}" data-kind="${kind}" value="${val}">`;
       body.appendChild(f);
     });
     r.appendChild(d);
@@ -387,14 +387,14 @@ function onInput(e){
   const clean = kind===2 ? e.target.value : e.target.value.replace(/[^0-9.\-]/g,'');
   let v=parseFloat(clean); if(isNaN(v))return;
   S[k]= kind===2 ? v/100 : v;
-  recalc();
+  scheduleRecalc();
 }
 function onPhase(e){
   const i=+e.target.dataset.ph, f=e.target.dataset.f;
   let v=parseFloat(e.target.value); if(isNaN(v))return;
   if(f==='age') S.phases[i].age=Math.round(v);
   else S.phases[i][f]=v/100;
-  recalc();
+  scheduleRecalc();
 }
 
 /* ---------------- goals table ---------------- */
@@ -404,11 +404,11 @@ function buildGoals(){
     const tr=document.createElement('tr');
     tr.innerHTML=`
       <td><input data-i="${i}" data-g="name" value="${g.name??''}"></td>
-      <td><input class="num" data-i="${i}" data-g="age" value="${g.age}"></td>
-      <td><input class="num" data-i="${i}" data-g="end" value="${g.end||''}" placeholder="—"></td>
-      <td><input class="num" data-i="${i}" data-g="freq" value="${g.freq}"></td>
-      <td><input class="num" data-i="${i}" data-g="amt" value="${commaIN(g.amt)}"></td>
-      <td><input class="num" data-i="${i}" data-g="infl" value="${(g.infl*100).toFixed(1)}"></td>
+      <td><input inputmode="decimal" class="num" data-i="${i}" data-g="age" value="${g.age}"></td>
+      <td><input inputmode="decimal" class="num" data-i="${i}" data-g="end" value="${g.end||''}" placeholder="—"></td>
+      <td><input inputmode="decimal" class="num" data-i="${i}" data-g="freq" value="${g.freq}"></td>
+      <td><input inputmode="decimal" class="num" data-i="${i}" data-g="amt" value="${commaIN(g.amt)}"></td>
+      <td><input inputmode="decimal" class="num" data-i="${i}" data-g="infl" value="${(g.infl*100).toFixed(1)}"></td>
       <td><button class="del" data-del="${i}" title="remove">×</button></td>`;
     tb.appendChild(tr);
   });
@@ -425,7 +425,7 @@ function onGoal(e){
   if(g==='name') S.goals[i].name=v;
   else if(g==='infl'){ const n=parseFloat(v); if(!isNaN(n))S.goals[i].infl=n/100; }
   else { const n=parseFloat(String(v).replace(/[^0-9.\-]/g,'')); S.goals[i][g]=isNaN(n)?0:n; }
-  recalc();
+  scheduleRecalc();
 }
 document.getElementById('addgoal').onclick=()=>{
   S.goals.push({name:'New goal',age:S.currentAge,end:0,freq:0,amt:100000,infl:.06});
@@ -597,6 +597,8 @@ function recalc(){ saveState(); const rows=run(); buildKPIs(rows); buildChart(ro
   set('debt',Math.round(S.phases[0].debt*100));
   set('comm',Math.round(S.phases[0].comm*100));
 }
+let _recalcTimer=null;
+function scheduleRecalc(){ if(_recalcTimer) clearTimeout(_recalcTimer); _recalcTimer=setTimeout(recalc,140); }
 function fullBuild(){ buildRail(); buildGoals(); recalc(); }
 document.getElementById('reset').onclick=()=>{ try{localStorage.removeItem(SKEY);}catch(e){} S=structuredClone(DEF); fullBuild(); };
 document.getElementById('csv').onclick=()=>{
