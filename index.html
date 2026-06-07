@@ -1,0 +1,626 @@
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Financial Planner</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#1f4534">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Planner">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600;9..144,700&family=Spline+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper:#f4f0e6; --paper2:#ece6d6; --ink:#1c2b25; --ink2:#3c4a42;
+    --forest:#1f4534; --forest2:#2f5e47; --brass:#b07d2b; --brass2:#caa24f;
+    --eq:#1f4534; --debt:#b07d2b; --comm:#7a8c5a; --epf:#5b6f78; --nps:#9c5a3c;
+    --line:#cdc4ac; --bad:#a8341f; --good:#3c6b4a;
+    --shadow:0 1px 2px rgba(28,43,37,.08),0 8px 30px rgba(28,43,37,.08);
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;background:
+     radial-gradient(120% 80% at 80% -10%, #fbf8ef 0%, transparent 60%),
+     var(--paper);color:var(--ink);
+     font-family:'Spline Sans',sans-serif;-webkit-font-smoothing:antialiased}
+  body{background-attachment:fixed}
+  .num{font-family:'IBM Plex Mono',monospace;font-variant-numeric:tabular-nums}
+  header.top{padding:30px clamp(16px,4vw,54px) 14px;border-bottom:1px solid var(--line)}
+  .eyebrow{font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:.32em;
+     text-transform:uppercase;color:var(--brass);margin:0 0 6px}
+  h1{font-family:'Fraunces',serif;font-weight:600;font-size:clamp(30px,4.6vw,50px);
+     line-height:.98;margin:0;letter-spacing:-.01em}
+  h1 em{font-style:italic;color:var(--forest)}
+  .sub{margin:10px 0 0;color:var(--ink2);max-width:60ch;font-size:14.5px}
+  .wrap{display:grid;grid-template-columns:340px 1fr;gap:0;align-items:start}
+  @media(max-width:960px){.wrap{grid-template-columns:1fr}}
+  /* input rail */
+  .rail{padding:22px clamp(14px,2vw,22px) 60px;border-right:1px solid var(--line);
+     position:sticky;top:0;max-height:100vh;overflow:auto}
+  @media(max-width:960px){.rail{position:static;max-height:none;border-right:none;border-bottom:1px solid var(--line)}}
+  .grp{margin:0 0 18px;border:1px solid var(--line);border-radius:12px;background:rgba(255,255,255,.45);
+     overflow:hidden}
+  .grp>summary{cursor:pointer;list-style:none;padding:11px 14px;font-family:'Fraunces',serif;
+     font-weight:600;font-size:15px;color:var(--forest);display:flex;justify-content:space-between;
+     align-items:center;background:rgba(255,255,255,.4)}
+  .grp>summary::-webkit-details-marker{display:none}
+  .grp>summary .chev{transition:transform .2s;color:var(--brass);font-size:12px}
+  .grp[open]>summary .chev{transform:rotate(90deg)}
+  .gbody{padding:6px 14px 14px}
+  .fld{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:5px 0}
+  .fld label{font-size:12.5px;color:var(--ink2);flex:1}
+  .fld input{width:118px;padding:7px 9px;border:1px solid var(--line);border-radius:8px;
+     background:var(--paper);font-family:'IBM Plex Mono',monospace;font-size:12.5px;color:var(--ink);
+     text-align:right;transition:border-color .15s,box-shadow .15s}
+  .fld input:focus{outline:none;border-color:var(--forest);box-shadow:0 0 0 3px rgba(31,69,52,.12)}
+  .fld .pct::after{content:'%'}
+  .hint{font-size:11px;color:var(--ink2);opacity:.7;margin:2px 0 8px}
+  .phead{display:flex;align-items:center;justify-content:space-between;gap:10px;
+     font-family:'IBM Plex Mono',monospace;font-size:9.5px;letter-spacing:.08em;text-transform:uppercase;
+     color:var(--ink2);opacity:.85;padding:2px 0 4px;border-bottom:1px solid var(--line);margin-bottom:4px}
+  .phead span:first-child{flex:1}
+  .phead span:not(:first-child){width:46px;text-align:center}
+  .phrow .agein{width:54px;flex:none;text-align:center}
+  .phrow .pin{width:46px;text-align:center}
+  /* main */
+  main{padding:24px clamp(14px,3vw,40px) 80px;min-width:0}
+  .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(168px,1fr));gap:12px;margin:0 0 26px}
+  .kpi{border:1px solid var(--line);border-radius:14px;padding:15px 16px;background:rgba(255,255,255,.55);
+     box-shadow:var(--shadow);position:relative;overflow:hidden}
+  .kpi::before{content:'';position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--brass)}
+  .kpi.green::before{background:var(--forest)}
+  .kpi .k{font-family:'IBM Plex Mono',monospace;font-size:10px;letter-spacing:.13em;text-transform:uppercase;
+     color:var(--ink2);margin:0 0 7px;line-height:1.3}
+  .kpi .v{font-family:'Fraunces',serif;font-weight:600;font-size:23px;line-height:1;letter-spacing:-.01em}
+  .kpi .v.bad{color:var(--bad)} .kpi .v small{font-size:13px;color:var(--ink2);font-family:'IBM Plex Mono'}
+  .card{border:1px solid var(--line);border-radius:16px;background:rgba(255,255,255,.5);
+     box-shadow:var(--shadow);margin:0 0 24px;overflow:hidden}
+  .card>.hd{display:flex;align-items:baseline;justify-content:space-between;gap:10px 12px;
+     padding:16px 20px 4px;flex-wrap:wrap}
+  .card>.hd h2{font-family:'Fraunces',serif;font-weight:600;font-size:18px;margin:0}
+  .card>.hd .leg{display:flex;flex-wrap:wrap;gap:13px;font-size:11px;color:var(--ink2)}
+  .seg{display:inline-flex;border:1px solid var(--line);border-radius:9px;overflow:hidden;background:var(--paper)}
+  .seg button{border:none;background:transparent;padding:6px 12px;cursor:pointer;
+     font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--ink2);letter-spacing:.03em;
+     border-right:1px solid var(--line)}
+  .seg button:last-child{border-right:none}
+  .seg button.on{background:var(--forest);color:var(--paper)}
+  @media(max-width:560px){
+    .card>.hd{align-items:stretch}
+    .card>.hd h2{width:100%}
+    .seg{width:100%;display:flex}
+    .seg button{flex:1;text-align:center;padding:9px 4px}
+    .card>.hd .leg{width:100%;justify-content:flex-start}
+  }
+  .leg b{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:5px;vertical-align:baseline}
+  .chartbox{padding:6px 12px 16px;position:relative}
+  svg{display:block;width:100%;height:auto}
+  .tip{position:absolute;pointer-events:none;background:var(--ink);color:var(--paper);
+     border-radius:9px;padding:9px 11px;font-size:11.5px;opacity:0;transition:opacity .12s;
+     box-shadow:0 8px 24px rgba(0,0,0,.25);min-width:150px;z-index:5}
+  .tip .ta{font-family:'Fraunces',serif;font-size:13px;margin-bottom:5px;color:var(--brass2)}
+  .tip .tr{display:flex;justify-content:space-between;gap:14px;font-family:'IBM Plex Mono';font-size:10.5px;line-height:1.7}
+  .tip .tr span:first-child{opacity:.8}
+  /* goals table */
+  table{width:100%;border-collapse:collapse;font-size:12.5px}
+  .gtbl-wrap{padding:4px 12px 16px;overflow-x:auto}
+  .gtbl th{font-family:'IBM Plex Mono';font-size:9.5px;letter-spacing:.08em;text-transform:uppercase;
+     color:var(--ink2);font-weight:500;text-align:right;padding:7px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
+  .gtbl th:first-child{text-align:left}
+  .gtbl td{padding:3px 5px;border-bottom:1px solid rgba(205,196,172,.5)}
+  .gtbl input{width:100%;min-width:54px;padding:6px 7px;border:1px solid transparent;border-radius:6px;
+     background:transparent;font-family:'IBM Plex Mono';font-size:12px;text-align:right;color:var(--ink)}
+  .gtbl td:first-child input{text-align:left;min-width:120px}
+  .gtbl input:hover{border-color:var(--line)}
+  .gtbl input:focus{outline:none;border-color:var(--forest);background:var(--paper);box-shadow:0 0 0 2px rgba(31,69,52,.1)}
+  .gtbl .del{cursor:pointer;color:var(--ink2);border:none;background:none;font-size:15px;padding:2px 6px;border-radius:6px;opacity:.5}
+  .gtbl .del:hover{opacity:1;color:var(--bad);background:rgba(168,52,31,.08)}
+  .addbtn{margin:10px 14px 4px;padding:8px 14px;border:1px dashed var(--brass);background:transparent;
+     color:var(--brass);border-radius:9px;cursor:pointer;font-family:'IBM Plex Mono';font-size:11.5px;letter-spacing:.05em}
+  .addbtn:hover{background:rgba(176,125,43,.08)}
+  /* projection table */
+  .ptbl-wrap{max-height:460px;overflow:auto;margin:0 4px}
+  .ptbl{font-size:11.5px}
+  .ptbl th{position:sticky;top:0;background:var(--paper2);font-family:'IBM Plex Mono';font-size:9px;
+     letter-spacing:.06em;text-transform:uppercase;color:var(--ink2);font-weight:500;text-align:right;
+     padding:8px 9px;white-space:nowrap;border-bottom:1px solid var(--line);z-index:1}
+  .ptbl th:first-child,.ptbl th:nth-child(2){text-align:left}
+  .ptbl td{padding:5px 9px;text-align:right;white-space:nowrap;border-bottom:1px solid rgba(205,196,172,.4)}
+  .ptbl td.ev{text-align:left;color:var(--brass);font-size:10.5px;max-width:170px;overflow:hidden;text-overflow:ellipsis}
+  .ptbl tr.ret td{background:rgba(176,125,43,.06)}
+  .ptbl tr.mat td{box-shadow:inset 0 1px 0 var(--brass)}
+  .ptbl td.neg{color:var(--bad)}
+  .tag{display:inline-block;font-family:'IBM Plex Mono';font-size:9px;letter-spacing:.1em;
+     padding:2px 7px;border-radius:20px;border:1px solid var(--brass);color:var(--brass);text-transform:uppercase}
+  .foot{padding:10px 20px 22px;color:var(--ink2);font-size:11.5px;border-top:1px solid var(--line)}
+  .toolbar{display:flex;gap:8px;flex-wrap:wrap;padding:0 4px 16px}
+  .toolbar button{padding:8px 15px;border:1px solid var(--forest);background:var(--forest);color:var(--paper);
+     border-radius:9px;cursor:pointer;font-family:'IBM Plex Mono';font-size:11.5px;letter-spacing:.04em}
+  .toolbar button.ghost{background:transparent;color:var(--forest)}
+  .toolbar button:hover{filter:brightness(1.08)}
+</style>
+
+<header class="top">
+  <p class="eyebrow">Retirement &amp; Goal Projection</p>
+  <h1>The <em>Long Game</em> — a live financial planner.</h1>
+  <p class="sub">Play the decades forward — every contribution, goal and withdrawal compounded to your final year, recalculated the instant you change a number.</p>
+</header>
+
+<div class="wrap">
+  <aside class="rail" id="rail"></aside>
+  <main>
+    <div class="kpis" id="kpis"></div>
+
+    <section class="card">
+      <div class="hd">
+        <h2>Net worth by age</h2>
+        <div class="seg" id="chartmode">
+          <button data-m="value" class="on">Value ₹</button>
+          <button data-m="mix">Mix %</button>
+          <button data-m="net">Net worth</button>
+        </div>
+        <div class="leg">
+          <span><b style="background:var(--eq)"></b>Equity</span>
+          <span><b style="background:var(--debt)"></b>Debt</span>
+          <span><b style="background:var(--comm)"></b>Commodity</span>
+          <span><b style="background:var(--epf)"></b>EPF</span>
+          <span><b style="background:var(--nps)"></b>NPS</span>
+        </div>
+      </div>
+      <div class="chartbox" id="chartbox">
+        <svg id="chart" viewBox="0 0 960 430" preserveAspectRatio="xMidYMid meet"></svg>
+        <div class="tip" id="tip"></div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="hd"><h2>Goals &amp; events</h2>
+        <div class="leg">Freq 0 = one-time · &gt;0 = every N years · End age caps recurring goals</div></div>
+      <div class="gtbl-wrap">
+        <table class="gtbl"><thead><tr>
+          <th>Goal / event</th><th>At age</th><th>End age</th><th>Freq</th><th>Amount today</th><th>Infl %</th><th></th>
+        </tr></thead><tbody id="goalrows"></tbody></table>
+      </div>
+      <button class="addbtn" id="addgoal">+ add goal</button>
+    </section>
+
+    <section class="card">
+      <div class="hd"><h2>Year-by-year projection</h2>
+        <div class="leg" id="ptblnote"></div></div>
+      <div class="toolbar">
+        <button id="csv">Download CSV</button>
+        <button id="reset" class="ghost">Reset to defaults</button>
+      </div>
+      <div class="ptbl-wrap">
+        <table class="ptbl"><thead><tr>
+          <th>Age</th><th>Year</th><th>SIP</th><th>Event</th><th>Goal ₹</th><th>Ret. need</th>
+          <th>Annuity</th><th>Equity</th><th>Debt</th><th>Comm.</th><th>EPF</th><th>NPS</th><th>Net worth</th>
+        </tr></thead><tbody id="prows"></tbody></table>
+      </div>
+      <div class="foot">Idealised, tax-free projection — rebalancing in reality triggers capital-gains tax not modelled here. Annuity income is shown pre-tax. Not financial advice.</div>
+    </section>
+  </main>
+</div>
+
+<script>
+/* ---------------- defaults (from the workbook) ---------------- */
+const DEF = {
+  currentAge:30, projEndAge:90,
+  curEq:0, curDebt:0, curComm:0,
+  eqRet:0, debtRet:0, commRet:0,
+  monthlySIP:0, sipStepUp:0, sipStopAge:0,
+  epfCorpus:0, epfContrib:0, epfRet:0, epfStepup:0, epfStopAge:0,
+  npsCorpus:0, npsContrib:0, npsRet:0, npsStepup:0, npsStopAge:0,
+  npsMaturity:60, npsAnnuityPct:0, npsAnnuityRate:0,
+  retAge:60, retMonthlyExpense:0, retInfl:0,
+  phases:[ /* fromAge, eq, debt, comm  (first row auto-filled from current split) */
+    {age:0, eq:null, debt:null, comm:null},
+    {age:0, eq:0, debt:0, comm:0},
+    {age:0, eq:0, debt:0, comm:0},
+    {age:0, eq:0, debt:0, comm:0},
+  ],
+  goals:[]
+};
+let S = structuredClone(DEF);
+
+/* ---------------- auto-save (persists in your browser) ---------------- */
+const SKEY='planner-state-v1';
+function saveState(){
+  try{ localStorage.setItem(SKEY, JSON.stringify(S)); }catch(e){}
+}
+function loadState(){
+  try{
+    const raw=localStorage.getItem(SKEY);
+    if(!raw) return;
+    const saved=JSON.parse(raw);
+    S=Object.assign(structuredClone(DEF), saved);   // merge so new fields survive
+    if(!Array.isArray(S.goals)) S.goals=structuredClone(DEF.goals);
+    if(!Array.isArray(S.phases)||S.phases.length<4) S.phases=structuredClone(DEF.phases);
+  }catch(e){}
+}
+
+/* ---------------- Indian number formatting ---------------- */
+function group(n){ // Indian comma grouping on an integer string
+  n=Math.round(n); const neg=n<0; let s=Math.abs(n).toString();
+  let last3=s.slice(-3), rest=s.slice(0,-3);
+  if(rest) last3=','+last3;
+  rest=rest.replace(/\B(?=(\d{2})+(?!\d))/g,',');
+  return (neg?'-':'')+'₹'+rest+last3;
+}
+function short(n){ // ₹ x.xx Cr / L
+  const a=Math.abs(n);
+  if(a>=1e7) return (n<0?'-':'')+'₹'+(a/1e7).toFixed(2)+' Cr';
+  if(a>=1e5) return (n<0?'-':'')+'₹'+(a/1e5).toFixed(2)+' L';
+  return group(n);
+}
+function commaIN(n){ // Indian-grouped integer for input boxes, no ₹
+  if(n===''||n==null||isNaN(n)) return '';
+  const neg=n<0; let s=Math.round(Math.abs(n)).toString();
+  let last3=s.slice(-3), rest=s.slice(0,-3);
+  if(rest) last3=','+last3;
+  rest=rest.replace(/\B(?=(\d{2})+(?!\d))/g,',');
+  return (neg?'-':'')+rest+last3;
+}
+
+/* ---------------- the engine (mirrors the sheet) ---------------- */
+function phaseAt(age){
+  let best=null;
+  for(const r of S.phases){ if(r.age<=age && (!best || r.age>best.age)) best=r; }
+  return best||S.phases[0];
+}
+function run(){
+  const a0=S.currentAge, end=S.projEndAge;
+  // first band always starts at the current age and uses the current corpus split
+  S.phases[0].age = S.currentAge;
+  const tot=S.curEq+S.curDebt+S.curComm || 1;
+  S.phases[0].eq  = S.curEq/tot;
+  S.phases[0].debt= S.curDebt/tot;
+  S.phases[0].comm= S.curComm/tot;
+
+  let eq=S.curEq, debt=S.curDebt, comm=S.curComm, epf=S.epfCorpus, nps=S.npsCorpus;
+  let annuity=0;
+  const rows=[]; const Y0=new Date().getFullYear();
+  for(let age=a0; age<=end; age++){
+    const t=age-a0;
+    const sip   = age<S.sipStopAge ? S.monthlySIP*12*Math.pow(1+S.sipStepUp,t) : 0;
+    const epfC  = age<S.epfStopAge ? S.epfContrib*Math.pow(1+S.epfStepup,t) : 0;
+    const npsC  = (age<S.npsStopAge && age<S.npsMaturity) ? S.npsContrib*Math.pow(1+S.npsStepup,t) : 0;
+
+    // EPF: grows, then fully released into the pool at stop age
+    const epfGrown = epf*(1+S.epfRet)+epfC;
+    let epfWithdrawn=0, netEPF=0;
+    if(age<S.epfStopAge){ netEPF=epfGrown; }
+    else if(age===S.epfStopAge){ epfWithdrawn=epfGrown; netEPF=0; }
+    else { netEPF=0; }
+
+    // NPS: grows, at maturity splits lump (to buckets) + annuity (to insurer)
+    const npsGrown = nps*(1+S.npsRet)+npsC;
+    let npsLump=0, netNPS=0;
+    if(age<S.npsMaturity){ netNPS=npsGrown; }
+    else if(age===S.npsMaturity){
+      npsLump=(1-S.npsAnnuityPct)*npsGrown;
+      annuity=S.npsAnnuityPct*npsGrown*S.npsAnnuityRate;
+      netNPS=0;
+    } else { netNPS=0; }
+    const annuityK = age>=S.npsMaturity ? annuity : 0;
+
+    // goals
+    let goalAmt=0; const names=[];
+    for(const g of S.goals){
+      if(!g.name && !g.amt) continue;
+      const endAge = (g.end&&g.end>0)?g.end:200;
+      let hit=false;
+      if(g.freq===0){ hit = (age===g.age); }
+      else { hit = (age>=g.age && age<=endAge && ((age-g.age)%g.freq===0)); }
+      if(hit){ goalAmt += g.amt*Math.pow(1+g.infl, age-a0); if(g.name) names.push(g.name); }
+    }
+    const retNeed = age>=S.retAge ? S.retMonthlyExpense*12*Math.pow(1+S.retInfl,t) : 0;
+
+    // pool: grow buckets + inflows - outflows, then rebalance to phase ratio
+    const pool = Math.max(
+      eq*(1+S.eqRet)+debt*(1+S.debtRet)+comm*(1+S.commRet)
+      + sip + epfWithdrawn + npsLump - goalAmt - retNeed + annuityK, 0);
+    const ph = phaseAt(age);
+    eq=ph.eq*pool; debt=ph.debt*pool; comm=ph.comm*pool;
+
+    const nw = eq+debt+comm+netEPF+netNPS;
+    rows.push({age,year:Y0+t,sip,event:names.join(', '),goalAmt,retNeed,annuity:annuityK,
+      eq,debt,comm,epf:netEPF,nps:netNPS,nw,
+      isRet:age>=S.retAge, isMat:age===S.npsMaturity, depleted:pool<=0 && age>S.retAge});
+    epf=netEPF; nps=netNPS;
+  }
+  return rows;
+}
+
+/* ---------------- input rail ---------------- */
+const FIELDS=[
+  ['Profile',[['currentAge','Current age',0],['projEndAge','Projection end age',0]]],
+  ['Current portfolio',[['curEq','Equity',1],['curDebt','Debt',1],['curComm','Commodity',1]]],
+  ['Expected returns',[['eqRet','Equity',2],['debtRet','Debt',2],['commRet','Commodity',2]]],
+  ['SIP',[['monthlySIP','Monthly SIP',1],['sipStepUp','Annual step-up',2],['sipStopAge','Stop age',0]]],
+  ['EPF',[['epfCorpus','Current corpus',1],['epfContrib','Annual contrib',1],['epfRet','Return',2],['epfStepup','Step-up',2],['epfStopAge','Release age',0]]],
+  ['NPS',[['npsCorpus','Current corpus',1],['npsContrib','Annual contrib',1],['npsRet','Return',2],['npsStepup','Step-up',2],['npsStopAge','Contrib stop age',0],['npsMaturity','Maturity age',0],['npsAnnuityPct','Annuity %',2],['npsAnnuityRate','Annuity rate',2]]],
+  ['Retirement',[['retAge','Retirement age',0],['retMonthlyExpense','Monthly expense (today)',1],['retInfl','Inflation',2]]],
+];
+function buildRail(){
+  const r=document.getElementById('rail'); r.innerHTML='';
+  FIELDS.forEach(([title,fields],i)=>{
+    const d=document.createElement('details'); d.className='grp'; if(i<3)d.open=true;
+    d.innerHTML=`<summary>${title}<span class="chev">▶</span></summary><div class="gbody"></div>`;
+    const body=d.querySelector('.gbody');
+    fields.forEach(([key,label,kind])=>{
+      const f=document.createElement('div'); f.className='fld';
+      const val = kind===2 ? +(S[key]*100).toFixed(4) : kind===1 ? commaIN(S[key]) : S[key];
+      f.innerHTML=`<label>${label}</label><input class="num${kind===2?' pct':''}" data-k="${key}" data-kind="${kind}" value="${val}">`;
+      body.appendChild(f);
+    });
+    r.appendChild(d);
+  });
+  // allocation phases group
+  const d=document.createElement('details'); d.className='grp';
+  d.innerHTML=`<summary>Asset allocation by age<span class="chev">▶</span></summary>
+    <div class="gbody"><div class="hint">Set the age each band starts and its Equity / Debt / Commodity split (each row should total 100%). The portfolio rebalances to these weights every year, so you can dial equity down as you age. The first band's split is filled automatically from your current holdings.</div>
+    <div class="phead"><span>From age</span><span>Eq</span><span>Debt</span><span>Comm</span></div></div>`;
+  const body=d.querySelector('.gbody');
+  S.phases.forEach((p,idx)=>{
+    const f=document.createElement('div'); f.className='fld phrow';
+    const dis = idx===0 ? 'disabled title="auto from current split"' : '';
+    const ageVal = idx===0 ? S.currentAge : p.age;
+    const ageDis = idx===0 ? 'disabled title="follows your current age"' : 'title="band starts at this age"';
+    f.innerHTML=`<input class="num agein" data-ph="${idx}" data-f="age" value="${ageVal}" ${ageDis}>
+      <span style="display:flex;gap:4px">
+      <input class="num pin" data-ph="${idx}" data-f="eq"   value="${(p.eq*100).toFixed(0)}" ${dis}>
+      <input class="num pin" data-ph="${idx}" data-f="debt" value="${(p.debt*100).toFixed(0)}" ${dis}>
+      <input class="num pin" data-ph="${idx}" data-f="comm" value="${(p.comm*100).toFixed(0)}" ${dis}></span>`;
+    body.appendChild(f);
+  });
+  r.appendChild(d);
+  r.querySelectorAll('input[data-k]').forEach(inp=>{
+    inp.addEventListener('input',onInput);
+    if(+inp.dataset.kind===1) inp.addEventListener('blur',e=>{ e.target.value=commaIN(S[e.target.dataset.k]); });
+  });
+  r.querySelectorAll('input[data-ph]').forEach(inp=>inp.addEventListener('input',onPhase));
+}
+function onInput(e){
+  const k=e.target.dataset.k, kind=+e.target.dataset.kind;
+  const clean = kind===2 ? e.target.value : e.target.value.replace(/[^0-9.\-]/g,'');
+  let v=parseFloat(clean); if(isNaN(v))return;
+  S[k]= kind===2 ? v/100 : v;
+  recalc();
+}
+function onPhase(e){
+  const i=+e.target.dataset.ph, f=e.target.dataset.f;
+  let v=parseFloat(e.target.value); if(isNaN(v))return;
+  if(f==='age') S.phases[i].age=Math.round(v);
+  else S.phases[i][f]=v/100;
+  recalc();
+}
+
+/* ---------------- goals table ---------------- */
+function buildGoals(){
+  const tb=document.getElementById('goalrows'); tb.innerHTML='';
+  S.goals.forEach((g,i)=>{
+    const tr=document.createElement('tr');
+    tr.innerHTML=`
+      <td><input data-i="${i}" data-g="name" value="${g.name??''}"></td>
+      <td><input class="num" data-i="${i}" data-g="age" value="${g.age}"></td>
+      <td><input class="num" data-i="${i}" data-g="end" value="${g.end||''}" placeholder="—"></td>
+      <td><input class="num" data-i="${i}" data-g="freq" value="${g.freq}"></td>
+      <td><input class="num" data-i="${i}" data-g="amt" value="${commaIN(g.amt)}"></td>
+      <td><input class="num" data-i="${i}" data-g="infl" value="${(g.infl*100).toFixed(1)}"></td>
+      <td><button class="del" data-del="${i}" title="remove">×</button></td>`;
+    tb.appendChild(tr);
+  });
+  tb.querySelectorAll('input').forEach(inp=>inp.addEventListener('input',onGoal));
+  tb.querySelectorAll('input[data-g="amt"]').forEach(inp=>inp.addEventListener('blur',e=>{
+    e.target.value=commaIN(S.goals[+e.target.dataset.i].amt);
+  }));
+  tb.querySelectorAll('.del').forEach(b=>b.addEventListener('click',()=>{
+    S.goals.splice(+b.dataset.del,1); buildGoals(); recalc();
+  }));
+}
+function onGoal(e){
+  const i=+e.target.dataset.i, g=e.target.dataset.g; let v=e.target.value;
+  if(g==='name') S.goals[i].name=v;
+  else if(g==='infl'){ const n=parseFloat(v); if(!isNaN(n))S.goals[i].infl=n/100; }
+  else { const n=parseFloat(String(v).replace(/[^0-9.\-]/g,'')); S.goals[i][g]=isNaN(n)?0:n; }
+  recalc();
+}
+document.getElementById('addgoal').onclick=()=>{
+  S.goals.push({name:'New goal',age:S.currentAge,end:0,freq:0,amt:100000,infl:.06});
+  buildGoals(); recalc();
+};
+
+/* ---------------- KPIs ---------------- */
+function nwAt(rows,age){ const r=rows.find(x=>x.age===Math.min(age,S.projEndAge)); return r?r.nw:0; }
+function buildKPIs(rows){
+  const ca=S.currentAge, ra=S.retAge, pe=S.projEndAge;
+  const now=S.curEq+S.curDebt+S.curComm+S.epfCorpus+S.npsCorpus;
+  const need=age=> S.retMonthlyExpense*12*Math.pow(1+S.retInfl, Math.max(age-ca,0));
+  const dep=rows.find(r=>r.nw<=0);
+
+  const k=[['Net worth · today',short(now),0]];
+  // net worth at retirement, a mid milestone (multiple of 5), and projection end
+  if(ra>ca && ra<pe) k.push(['At retirement · age '+ra, short(nwAt(rows,ra)),1]);
+  const lo=Math.max(Math.min(ra,pe),ca);
+  if(pe-lo>=10){
+    let mid=Math.round(((lo+pe)/2)/5)*5;
+    if(mid>lo && mid<pe) k.push(['At age '+mid, short(nwAt(rows,mid)),1]);
+  }
+  k.push(['At age '+pe, short(nwAt(rows,pe)),1]);
+  // retirement need: year 1 and at projection-end age (annual, no monthly)
+  k.push(['Retirement need · yr 1', short(need(ra))+' <small>/yr</small>',0]);
+  k.push(['Retirement need · age '+pe, short(need(pe))+' <small>/yr</small>',0]);
+  k.push(['Corpus runs dry', dep? 'age '+dep.age : 'never',0,dep?true:false]);
+
+  const c=document.getElementById('kpis'); c.innerHTML='';
+  k.forEach(([lab,val,green,bad])=>{
+    const d=document.createElement('div'); d.className='kpi'+(green?' green':'');
+    d.innerHTML=`<p class="k">${lab}</p><div class="v ${bad?'bad':''}">${val}</div>`;
+    c.appendChild(d);
+  });
+}
+
+/* ---------------- chart ---------------- */
+let lastRows=[];
+let chartMode='value';   // 'value' | 'mix' | 'net'
+function buildChart(rows){
+  lastRows=rows;
+  const W=960,H=430, padL=64,padR=18,padT=18,padB=34;
+  const x0=padL, x1=W-padR, y0=H-padB, y1=padT;
+  const a0=rows[0].age, aN=rows[rows.length-1].age;
+  const X=age=> x0 + (age-a0)/((aN-a0)||1)*(x1-x0);
+  const series=[['eq','--eq'],['debt','--debt'],['comm','--comm'],['epf','--epf'],['nps','--nps']];
+
+  // y-scale depends on mode
+  const isMix = chartMode==='mix';
+  const maxNW = Math.max(...rows.map(r=>r.nw),1);
+  const yMax = isMix ? 1 : maxNW;
+  const Y=v=> y0 - (v/yMax)*(y0-y1);
+
+  // per-year normaliser for mix mode
+  const denom = rows.map(r=> isMix ? (r.nw||1) : 1);
+
+  let body='';
+  if(chartMode==='net'){
+    // single filled area under net worth + crisp line
+    let area='M '+X(a0)+' '+Y(0);
+    rows.forEach(r=> area+=' L '+X(r.age).toFixed(1)+' '+Y(r.nw).toFixed(1));
+    area+=' L '+X(aN)+' '+Y(0)+' Z';
+    let line='M '+X(a0)+' '+Y(rows[0].nw);
+    rows.forEach(r=> line+=' L '+X(r.age).toFixed(1)+' '+Y(r.nw).toFixed(1));
+    body=`<path d="${area}" fill="url(#gnet)"/>`+
+         `<path d="${line}" fill="none" stroke="var(--forest)" stroke-width="2"/>`;
+  } else {
+    // stacked (absolute or 100%)
+    let cum=rows.map(()=>0);
+    for(const [key,cv] of series){
+      const top=rows.map((r,i)=>cum[i]+ (r[key]/denom[i]) * (isMix?1:1));
+      let d='M '+X(a0)+' '+Y(cum[0]);
+      rows.forEach((r,i)=> d+=' L '+X(r.age).toFixed(1)+' '+Y(top[i]).toFixed(1));
+      for(let i=rows.length-1;i>=0;i--) d+=' L '+X(rows[i].age).toFixed(1)+' '+Y(cum[i]).toFixed(1);
+      d+=' Z';
+      body+=`<path d="${d}" fill="var(${cv})" fill-opacity="${isMix?'.92':'.85'}" stroke="var(${cv})" stroke-width=".4"/>`;
+      cum=top;
+    }
+  }
+
+  // gridlines + y labels
+  let grid='';
+  if(isMix){
+    for(let p=0;p<=1.0001;p+=0.25){
+      grid+=`<line x1="${x0}" y1="${Y(p)}" x2="${x1}" y2="${Y(p)}" stroke="var(--line)" stroke-width=".7"/>`;
+      grid+=`<text x="${x0-9}" y="${Y(p)+3}" text-anchor="end" font-family="IBM Plex Mono" font-size="9.5" fill="var(--ink2)">${Math.round(p*100)}%</text>`;
+    }
+  } else {
+    const step= yMax>5e7?2e7 : yMax>2e7?1e7 : yMax>5e6?5e6 : yMax>1e6?2e6:5e5;
+    for(let v=0; v<=yMax; v+=step){
+      grid+=`<line x1="${x0}" y1="${Y(v)}" x2="${x1}" y2="${Y(v)}" stroke="var(--line)" stroke-width=".7"/>`;
+      const lab = v>=1e7? (v/1e7).toFixed(v%1e7?1:0)+'Cr' : (v/1e5).toFixed(0)+'L';
+      grid+=`<text x="${x0-9}" y="${Y(v)+3}" text-anchor="end" font-family="IBM Plex Mono" font-size="9.5" fill="var(--ink2)">${v===0?'0':lab}</text>`;
+    }
+  }
+  // x ticks
+  let xt='';
+  for(let age=Math.ceil(a0/10)*10; age<=aN; age+=10){
+    xt+=`<text x="${X(age)}" y="${y0+18}" text-anchor="middle" font-family="IBM Plex Mono" font-size="9.5" fill="var(--ink2)">${age}</text>`;
+    xt+=`<line x1="${X(age)}" y1="${y0}" x2="${X(age)}" y2="${y0+4}" stroke="var(--ink2)" stroke-width=".7"/>`;
+  }
+  // markers
+  function marker(age,label,col){
+    if(age<a0||age>aN)return'';
+    return `<line x1="${X(age)}" y1="${y1}" x2="${X(age)}" y2="${y0}" stroke="${col}" stroke-width="1.1" stroke-dasharray="3 3" opacity=".65"/>
+      <text x="${X(age)+4}" y="${y1+10}" font-family="IBM Plex Mono" font-size="9" fill="${col}">${label}</text>`;
+  }
+  const mk=marker(S.retAge,'retire','var(--bad)')+marker(S.npsMaturity,'NPS mat.','var(--nps)');
+
+  const svg=document.getElementById('chart');
+  svg.innerHTML=
+    `<defs><linearGradient id="gnet" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="var(--forest)" stop-opacity=".42"/>
+        <stop offset="1" stop-color="var(--forest)" stop-opacity=".02"/>
+     </linearGradient></defs>`+
+    grid+body+mk+xt+
+    `<rect id="hot" x="${x0}" y="${y1}" width="${x1-x0}" height="${y0-y1}" fill="transparent"/>`+
+    `<line id="cur" x1="0" y1="${y1}" x2="0" y2="${y0}" stroke="var(--ink)" stroke-width="1" opacity="0"/>`;
+
+  // hover (tooltip always shows absolute ₹)
+  const tip=document.getElementById('tip');
+  const cur=svg.querySelector('#cur');
+  svg.querySelector('#hot').addEventListener('mousemove',ev=>{
+    const rect=svg.getBoundingClientRect();
+    const sx=(ev.clientX-rect.left)/rect.width*W;
+    const age=Math.round(a0+(sx-x0)/((x1-x0))*(aN-a0));
+    const r=rows.find(z=>z.age===age); if(!r)return;
+    cur.setAttribute('x1',X(age)); cur.setAttribute('x2',X(age)); cur.setAttribute('opacity','.4');
+    tip.style.opacity=1;
+    const px=(X(age)/W)*rect.width;
+    tip.style.left=Math.min(Math.max(px+12,6),rect.width-168)+'px';
+    tip.style.top='18px';
+    const pct=v=> r.nw>0? ' <span style="opacity:.6">'+Math.round(v/r.nw*100)+'%</span>':'';
+    tip.innerHTML=`<div class="ta">Age ${age} · ${r.year}</div>`+
+      row('Net worth',short(r.nw))+row('Equity',short(r.eq)+pct(r.eq))+row('Debt',short(r.debt)+pct(r.debt))+
+      row('Commodity',short(r.comm)+pct(r.comm))+row('EPF',short(r.epf)+pct(r.epf))+row('NPS',short(r.nps)+pct(r.nps))+
+      (r.goalAmt?row('Goal hit',short(r.goalAmt)):'')+(r.retNeed?row('Drawdown',short(r.retNeed)):'');
+    function row(a,b){return `<div class="tr"><span>${a}</span><span>${b}</span></div>`;}
+  });
+  svg.querySelector('#hot').addEventListener('mouseleave',()=>{tip.style.opacity=0;cur.setAttribute('opacity','0');});
+}
+
+/* ---------------- projection table ---------------- */
+function buildTable(rows){
+  const tb=document.getElementById('prows'); tb.innerHTML='';
+  const frag=document.createDocumentFragment();
+  rows.forEach(r=>{
+    const tr=document.createElement('tr');
+    if(r.isRet)tr.className='ret'; if(r.isMat)tr.className+=' mat';
+    tr.innerHTML=`<td style="text-align:left">${r.age}</td><td style="text-align:left">${r.year}</td>
+      <td>${r.sip?short(r.sip):'—'}</td><td class="ev">${r.event||''}</td>
+      <td>${r.goalAmt?short(r.goalAmt):'—'}</td><td>${r.retNeed?short(r.retNeed):'—'}</td>
+      <td>${r.annuity?short(r.annuity):'—'}</td>
+      <td>${short(r.eq)}</td><td>${short(r.debt)}</td><td>${short(r.comm)}</td>
+      <td>${r.epf?short(r.epf):'—'}</td><td>${r.nps?short(r.nps):'—'}</td>
+      <td class="num ${r.nw<=0?'neg':''}"><b>${short(r.nw)}</b></td>`;
+    frag.appendChild(tr);
+  });
+  tb.appendChild(frag);
+  document.getElementById('ptblnote').innerHTML=
+    `<span class="tag">NPS matures @ ${S.npsMaturity}</span>`;
+}
+
+/* ---------------- orchestration ---------------- */
+function recalc(){ saveState(); const rows=run(); buildKPIs(rows); buildChart(rows); buildTable(rows);
+  const set=(f,v)=>{const el=document.querySelector(`input[data-ph="0"][data-f="${f}"]`); if(el) el.value=v;};
+  set('age',S.currentAge);
+  set('eq',Math.round(S.phases[0].eq*100));
+  set('debt',Math.round(S.phases[0].debt*100));
+  set('comm',Math.round(S.phases[0].comm*100));
+}
+function fullBuild(){ buildRail(); buildGoals(); recalc(); }
+document.getElementById('reset').onclick=()=>{ try{localStorage.removeItem(SKEY);}catch(e){} S=structuredClone(DEF); fullBuild(); };
+document.getElementById('csv').onclick=()=>{
+  const rows=run();
+  const head=['Age','Year','SIP','Event','Goal','RetNeed','Annuity','Equity','Debt','Commodity','EPF','NPS','NetWorth'];
+  const lines=[head.join(',')].concat(rows.map(r=>[r.age,r.year,Math.round(r.sip),'"'+(r.event||'')+'"',
+     Math.round(r.goalAmt),Math.round(r.retNeed),Math.round(r.annuity),Math.round(r.eq),Math.round(r.debt),
+     Math.round(r.comm),Math.round(r.epf),Math.round(r.nps),Math.round(r.nw)].join(',')));
+  const blob=new Blob([lines.join('\n')],{type:'text/csv'});
+  const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='projection.csv'; a.click();
+};
+loadState();
+fullBuild();
+
+/* chart mode toggle */
+document.getElementById('chartmode').addEventListener('click',e=>{
+  const b=e.target.closest('button'); if(!b)return;
+  chartMode=b.dataset.m;
+  document.querySelectorAll('#chartmode button').forEach(x=>x.classList.toggle('on',x===b));
+  if(lastRows.length) buildChart(lastRows);
+});
+
+/* register service worker for offline / installability (no-op in Claude preview) */
+if('serviceWorker' in navigator){
+  window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+}
+</script>
